@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM para Tráfego Pago - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+
+    <div class="container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <i class="ph-bold ph-chart-bar"></i>
+                <span>MetricsCRM</span>
+            </div>
+            <ul>
+                <li class="active"><a href="#"><i class="ph-fill ph-house"></i><span>Dashboard</span></a></li>
+                <li><a href="#"><i class="ph-fill ph-users"></i><span>Leads</span></a></li>
+                <li><a href="#"><i class="ph-fill ph-rocket-launch"></i><span>Campanhas</span></a></li>
+                <li><a href="#"><i class="ph-fill ph-chart-line-up"></i><span>Relatórios</span></a></li>
+                <li><a href="#"><i class="ph-fill ph-gear"></i><span>Configurações</span></a></li>
+            </ul>
+            <div class="sidebar-footer">
+                <a href="#"><i class="ph-fill ph-sign-out"></i><span>Sair</span></a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <h1>Dashboard de Performance</h1>
+                <p>Métricas consolidadas das suas campanhas em tempo real.</p>
+            </header>
+
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <h3>Total de Leads (Últimos 30d)</h3>
+                    <p id="total-leads">--</p>
+                    <span class="card-icon"><i class="ph-bold ph-user-list"></i></span>
+                </div>
+                <div class="metric-card">
+                    <h3>Custo por Lead (Médio)</h3>
+                    <p id="cpl">--</p>
+                    <span class="card-icon"><i class="ph-bold ph-money"></i></span>
+                </div>
+                <div class="metric-card">
+                    <h3>ROAS (Retorno)</h3>
+                    <p id="roas">--</p>
+                    <span class="card-icon"><i class="ph-bold ph-trend-up"></i></span>
+                </div>
+                <div class="metric-card">
+                    <h3>Taxa de Conversão</h3>
+                    <p id="conversion-rate">--</p>
+                     <span class="card-icon"><i class="ph-bold ph-funnel"></i></span>
+                </div>
+            </section>
+
+            <section class="recent-leads">
+                <h2>Últimos Leads Capturados</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Origem</th>
+                            <th>Data</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leads-table-body">
+                        </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
