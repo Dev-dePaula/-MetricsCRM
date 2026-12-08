@@ -19,7 +19,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { days
           <div className="muted">
             {s.last
               ? `Ultima atualizacao: ${s.last.at} UTC ${s.last.ok ? "(ok)" : "(FALHOU: " + s.last.detail + ")"}`
-              : "Ainda sem dados: clique em "Atualizar agora"."}
+              : "Ainda sem dados: clique em Atualizar agora."}
           </div>
         </div>
         <div className="row noprint">
