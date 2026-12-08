@@ -90,7 +90,7 @@ export async function adInsightsDaily(from: string, to: string): Promise<AdDay[]
     fields: "ad_id,ad_name,spend,impressions,reach,clicks,inline_link_clicks,actions",
     fromDate: from,
     toDate: to,
-    time_increment: 1,
+    timeIncrement: 1,
     limit: 500,
   })) as Obj | Obj[];
   const rows = (Array.isArray(body) ? body : ((body.data ?? body.rows ?? body.insights ?? []) as Obj[])) as Obj[];

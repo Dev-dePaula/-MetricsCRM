@@ -19,7 +19,7 @@ const ok = [
   await get("lista de anuncios", "/ads", { limit: 5 }),
   await get("insights por anuncio/dia", "/ads/insights", {
     accountId: process.env.ZERNIO_ACCOUNT_ID, objectId: process.env.CAMPAIGN_ID, level: "ad",
-    fields: "ad_id,ad_name,spend,impressions,inline_link_clicks", fromDate: today, toDate: today, time_increment: 1,
+    fields: "ad_id,ad_name,spend,impressions,inline_link_clicks", fromDate: today, toDate: today, timeIncrement: 1,
   }),
   await get("quebra por plataforma", `/ads/campaigns/${process.env.CAMPAIGN_ID}/analytics`, {
     platform: "facebook", breakdowns: "publisher_platform", fromDate: today, toDate: today,
