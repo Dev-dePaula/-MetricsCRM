@@ -19,7 +19,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { days
           <div className="muted">
             {s.last
               ? `Ultima atualizacao: ${s.last.at} UTC ${s.last.ok ? "(ok)" : "(FALHOU: " + s.last.detail + ")"}`
-              : "Ainda sem sincronizacao. Execute /api/cron/sync."}
+              : "Ainda sem dados: clique em "Atualizar agora"."}
           </div>
         </div>
         <div className="row noprint">
@@ -28,6 +28,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { days
               {r === 1 ? "Hoje" : `${r} dias`}
             </Link>
           ))}
+          <form action="/api/sync" method="post"><button type="submit">Atualizar agora</button></form>
           <Link href={`/report?days=${days}`} className="btn">Relatorio / PDF</Link>
           <form action="/api/logout" method="post"><button className="ghost" type="submit">Sair</button></form>
         </div>

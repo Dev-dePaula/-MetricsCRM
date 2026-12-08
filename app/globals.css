@@ -33,3 +33,5 @@ th:first-child, td:first-child { text-align: left; } th { color: var(--muted); f
   body { background: #fff; color: #000; } .noprint { display: none !important; }
   .card { break-inside: avoid; border-color: #ccc; } :root { --panel: #fff; --fg: #000; --muted: #444; --line: #ccc; --brand: #0132cc; }
 }
+
+.login select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; }
