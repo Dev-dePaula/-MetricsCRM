@@ -29,10 +29,26 @@ export default async function Dashboard({ searchParams }: { searchParams: { days
             </Link>
           ))}
           <form action="/api/sync" method="post"><button type="submit">Atualizar agora</button></form>
+          <form action="/api/baseline" method="post">
+            <input type="hidden" name="action" value="reset" />
+            <button className="ghost" type="submit">Zerar (so anuncios novos)</button>
+          </form>
           <Link href={`/report?days=${days}`} className="btn">Relatorio / PDF</Link>
           <form action="/api/logout" method="post"><button className="ghost" type="submit">Sair</button></form>
         </div>
       </header>
+
+      {s.since && (
+        <section className="noprint">
+          <div className="card row">
+            <span>Contando so os anuncios novos, a partir de {s.since}. O historico antigo continua guardado.</span>
+            <form action="/api/baseline" method="post">
+              <input type="hidden" name="action" value="clear" />
+              <button className="ghost" type="submit">Ver tudo de novo</button>
+            </form>
+          </div>
+        </section>
+      )}
 
       {s.alerts.length > 0 && (
         <section>

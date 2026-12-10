@@ -1,5 +1,6 @@
 import { query, run } from "./db";
 import { esc, reviewLabel } from "./format";
+import { getBaseline, notArchived } from "./baseline";
 
 type Candidate = { kind: string; key: string; message: string };
 
@@ -8,7 +9,9 @@ export async function evaluateAlerts(today: string): Promise<{ created: number; 
   const found: Candidate[] = [];
 
   // 1) Anuncios reprovados ou com problemas
-  const ads = await query("SELECT ad_id, name, platform_status, review_status FROM ads");
+  const base = await getBaseline();
+  const skip = notArchived(base.archived, "ad_id");
+  const ads = await query(`SELECT ad_id, name, platform_status, review_status FROM ads WHERE 1=1${skip.sql}`, skip.args);
   for (const a of ads) {
     const label = reviewLabel(a.review_status as string | null, a.platform_status as string | null);
     if (label === "Reprovado" || label === "Com problemas") {
@@ -23,8 +26,8 @@ export async function evaluateAlerts(today: string): Promise<{ created: number; 
   // 2) Gasto do dia acima do orcamento diario (Meta pode passar ate ~25%)
   const budget = Number(process.env.DAILY_BUDGET_USD || 0);
   const [{ spend, clicks }] = await query(
-    "SELECT COALESCE(SUM(spend),0) AS spend, COALESCE(SUM(link_clicks),0) AS clicks FROM ad_daily WHERE date = ?",
-    [today],
+    `SELECT COALESCE(SUM(spend),0) AS spend, COALESCE(SUM(link_clicks),0) AS clicks FROM ad_daily WHERE date = ?${skip.sql}`,
+    [today, ...skip.args],
   );
   const spendN = Number(spend);
   if (budget > 0 && spendN > budget * 1.3) {

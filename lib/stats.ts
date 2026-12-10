@@ -1,5 +1,6 @@
 import { query } from "./db";
 import { luandaDate } from "./format";
+import { getBaseline, notArchived } from "./baseline";
 
 export type Totals = { spend: number; impressions: number; reach: number; linkClicks: number; lpv: number; ctr: number; cpc: number; cpm: number };
 export type Day = { date: string; spend: number; impressions: number; linkClicks: number };
@@ -19,19 +20,24 @@ function derive(t: Omit<Totals, "ctr" | "cpc" | "cpm">): Totals {
 
 /** Consolida o periodo (ultimos `days` dias, incluindo hoje) a partir do banco. */
 export async function getStats(days: number) {
-  const from = luandaDate(-(days - 1));
+  const base = await getBaseline();
+  const periodFrom = luandaDate(-(days - 1));
+  // "Zerar": conta so a partir da data de referencia, sem apagar nada do banco.
+  const from = base.since && base.since > periodFrom ? base.since : periodFrom;
+  const skip = notArchived(base.archived, "ad_id");
+  const skipD = notArchived(base.archived, "d.ad_id");
 
   const [tot] = await query(
     `SELECT COALESCE(SUM(spend),0) spend, COALESCE(SUM(impressions),0) impressions, COALESCE(SUM(reach),0) reach,
-            COALESCE(SUM(link_clicks),0) link_clicks, COALESCE(SUM(lpv),0) lpv FROM ad_daily WHERE date >= ?`,
-    [from],
+            COALESCE(SUM(link_clicks),0) link_clicks, COALESCE(SUM(lpv),0) lpv FROM ad_daily WHERE date >= ?${skip.sql}`,
+    [from, ...skip.args],
   );
   const totals = derive({ spend: n(tot.spend), impressions: n(tot.impressions), reach: n(tot.reach), linkClicks: n(tot.link_clicks), lpv: n(tot.lpv) });
 
   const dayRows = await query(
     `SELECT date, SUM(spend) spend, SUM(impressions) impressions, SUM(link_clicks) link_clicks
-     FROM ad_daily WHERE date >= ? GROUP BY date ORDER BY date`,
-    [from],
+     FROM ad_daily WHERE date >= ?${skip.sql} GROUP BY date ORDER BY date`,
+    [from, ...skip.args],
   );
   const daily: Day[] = dayRows.map((r) => ({ date: String(r.date), spend: n(r.spend), impressions: n(r.impressions), linkClicks: n(r.link_clicks) }));
 
@@ -39,8 +45,8 @@ export async function getStats(days: number) {
     `SELECT d.ad_id, COALESCE(a.name, MAX(d.ad_name)) name, a.status, a.platform_status, a.review_status,
             SUM(d.spend) spend, SUM(d.impressions) impressions, SUM(d.reach) reach, SUM(d.link_clicks) link_clicks, SUM(d.lpv) lpv
      FROM ad_daily d LEFT JOIN ads a ON a.ad_id = d.ad_id
-     WHERE d.date >= ? GROUP BY d.ad_id ORDER BY spend DESC`,
-    [from],
+     WHERE d.date >= ?${skipD.sql} GROUP BY d.ad_id ORDER BY spend DESC`,
+    [from, ...skipD.args],
   );
   const ads: AdRow[] = adRows.map((r) => ({
     adId: String(r.ad_id),
@@ -57,10 +63,10 @@ export async function getStats(days: number) {
     [from],
   );
   const platforms: PlatRow[] = platRows.map((r) => ({ platform: String(r.platform), spend: n(r.spend), impressions: n(r.impressions), linkClicks: n(r.link_clicks) }));
-  const [firstPlat] = await query("SELECT MIN(date) d FROM platform_daily");
+  const [firstPlat] = await query("SELECT MIN(date) d FROM platform_daily WHERE date >= ?", [from]);
 
   const alerts = await query("SELECT kind, message, at FROM alerts_log ORDER BY id DESC LIMIT 5");
   const [last] = await query("SELECT at, ok, detail FROM sync_runs ORDER BY id DESC LIMIT 1");
 
-  return { from, totals, daily, ads, platforms, platformsSince: (firstPlat?.d as string | null) ?? null, alerts, last: last ?? null };
+  return { from, since: base.since, totals, daily, ads, platforms, platformsSince: (firstPlat?.d as string | null) ?? null, alerts, last: last ?? null };
 }
