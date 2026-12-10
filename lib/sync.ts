@@ -16,7 +16,10 @@ export async function runSync() {
     const ads = await listAds();
     const base = await getBaseline();
     // So consulta campanhas que ainda tem anuncio contado (apos "Zerar", as antigas saem).
-    const campaigns = Array.from(new Set(ads.filter((a) => !base.archived.includes(a.adId)).map((a) => a.campaignId))).slice(0, 10);
+    const isPaused = (a: { platformStatus: string; status: string }) => /PAUSED/i.test(a.platformStatus) || /^paused$/i.test(a.status);
+    const campaigns = Array.from(
+      new Set(ads.filter((a) => !base.archived.includes(a.adId) && !isPaused(a)).map((a) => a.campaignId)),
+    ).slice(0, 10);
     const perCampaign = await Promise.all(
       campaigns.map(async (c) => ({ days: await adInsightsDaily(c, from, today), plats: await platformBreakdown(c, today, today) })),
     );
