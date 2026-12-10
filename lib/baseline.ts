@@ -25,13 +25,17 @@ export function notArchived(archived: string[], column: string): { sql: string; 
 
 /**
  * "Zerar" nao apaga nada: define hoje como data de partida e arquiva todo anuncio
- * que ja tinha numeros antes de hoje. So os anuncios novos passam a ser contados.
+ * que ja tinha numeros antes de hoje ou esta pausado. So os anuncios novos passam a ser contados.
  */
 export async function resetBaseline(): Promise<Baseline> {
   const today = luandaDate(0);
   const rows = await query("SELECT DISTINCT ad_id FROM ad_daily WHERE date < ?", [today]);
+  // Tambem arquiva anuncios pausados (ex.: campanhas antigas desligadas), mesmo sem numeros de dias anteriores.
+  const paused = await query(
+    "SELECT ad_id FROM ads WHERE UPPER(COALESCE(platform_status,'')) IN ('PAUSED','CAMPAIGN_PAUSED','ADSET_PAUSED') OR UPPER(COALESCE(status,'')) = 'PAUSED'",
+  );
   const prev = await getBaseline();
-  const archived = Array.from(new Set([...prev.archived, ...rows.map((r) => String(r.ad_id))]));
+  const archived = Array.from(new Set([...prev.archived, ...rows.map((r) => String(r.ad_id)), ...paused.map((r) => String(r.ad_id))]));
   await run("INSERT INTO settings (key, value) VALUES ('tracking_since', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [today]);
   await run("INSERT INTO settings (key, value) VALUES ('archived_ads', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [JSON.stringify(archived)]);
   return { since: today, archived };
