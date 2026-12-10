@@ -86,7 +86,14 @@ export function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = db()
       .batch(SCHEMA, "write")
-      .then(() => undefined)
+      .then(async () => {
+        // Migracao leve: coluna de conversas (ignora o erro se ja existir).
+        try {
+          await db().execute("ALTER TABLE ad_daily ADD COLUMN convs INTEGER NOT NULL DEFAULT 0");
+        } catch {
+          /* coluna ja existe */
+        }
+      })
       .catch((e) => {
         schemaReady = null;
         throw e;

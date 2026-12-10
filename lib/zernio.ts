@@ -28,6 +28,7 @@ const num = (v: unknown): number => {
 
 export type AdInfo = {
   adId: string;
+  campaignId: string;
   name: string;
   status: string;
   platformStatus: string;
@@ -35,17 +36,21 @@ export type AdInfo = {
   headline: string;
 };
 
-/** Lista os anuncios da campanha com status e revisao (GET /v1/ads). */
+/**
+ * Lista todos os anuncios da conta Zernio com status e revisao (GET /v1/ads).
+ * Descobre as campanhas sozinha: campanhas novas passam a ser acompanhadas sem mexer em variaveis.
+ */
 export async function listAds(): Promise<AdInfo[]> {
-  const campaign = need("CAMPAIGN_ID");
+  const account = need("ZERNIO_ACCOUNT_ID");
   const out: AdInfo[] = [];
   for (let page = 1; page <= 10; page++) {
     const body = (await zget("/ads", { limit: 100, page })) as Obj;
     const ads = (body.ads as Obj[]) ?? [];
     for (const a of ads) {
-      if (String(a.platformCampaignId) !== campaign) continue;
+      if (String(a.accountId) !== account || !a.platformCampaignId) continue;
       out.push({
         adId: String(a.platformAdId),
+        campaignId: String(a.platformCampaignId),
         name: String(a.name ?? ""),
         status: String(a.status ?? ""),
         platformStatus: String(a.platformStatus ?? ""),
@@ -69,6 +74,7 @@ export type AdDay = {
   clicks: number;
   linkClicks: number;
   lpv: number;
+  convs: number;
 };
 
 function actionValue(actions: unknown, type: string): number {
@@ -82,10 +88,10 @@ function actionValue(actions: unknown, type: string): number {
  * Devolve as linhas do Meta sem alteracao; aceita {data:[...]} ou lista direta.
  * ATENCAO: confirme os nomes dos parametros com `npm run check:zernio`.
  */
-export async function adInsightsDaily(from: string, to: string): Promise<AdDay[]> {
+export async function adInsightsDaily(campaignId: string, from: string, to: string): Promise<AdDay[]> {
   const body = (await zget("/ads/insights", {
     accountId: need("ZERNIO_ACCOUNT_ID"),
-    objectId: need("CAMPAIGN_ID"),
+    objectId: campaignId,
     level: "ad",
     fields: "ad_id,ad_name,spend,impressions,reach,clicks,inline_link_clicks,actions",
     fromDate: from,
@@ -104,14 +110,15 @@ export async function adInsightsDaily(from: string, to: string): Promise<AdDay[]
     clicks: num(r.clicks),
     linkClicks: num(r.inline_link_clicks),
     lpv: actionValue(r.actions, "landing_page_view"),
+    // Campanhas de WhatsApp: conversa iniciada e o resultado principal.
+    convs: actionValue(r.actions, "onsite_conversion.messaging_conversation_started_7d"),
   }));
 }
 
 export type PlatformRow = { platform: string; spend: number; impressions: number; clicks: number; linkClicks: number };
 
 /** Quebra por plataforma (Facebook, Instagram, rede de parceiros...) ao vivo. */
-export async function platformBreakdown(from: string, to: string): Promise<PlatformRow[]> {
-  const id = need("CAMPAIGN_ID");
+export async function platformBreakdown(id: string, from: string, to: string): Promise<PlatformRow[]> {
   const body = (await zget(`/ads/campaigns/${id}/analytics`, {
     platform: "facebook",
     breakdowns: "publisher_platform",

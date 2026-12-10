@@ -2,19 +2,20 @@ import { query } from "./db";
 import { luandaDate } from "./format";
 import { getBaseline, notArchived } from "./baseline";
 
-export type Totals = { spend: number; impressions: number; reach: number; linkClicks: number; lpv: number; ctr: number; cpc: number; cpm: number };
+export type Totals = { spend: number; impressions: number; reach: number; linkClicks: number; lpv: number; convs: number; ctr: number; cpc: number; cpm: number; cpConv: number };
 export type Day = { date: string; spend: number; impressions: number; linkClicks: number };
 export type AdRow = Totals & { adId: string; name: string; status: string | null; platformStatus: string | null; reviewStatus: string | null };
 export type PlatRow = { platform: string; spend: number; impressions: number; linkClicks: number };
 
 const n = (v: unknown) => Number(v ?? 0);
 
-function derive(t: Omit<Totals, "ctr" | "cpc" | "cpm">): Totals {
+function derive(t: Omit<Totals, "ctr" | "cpc" | "cpm" | "cpConv">): Totals {
   return {
     ...t,
     ctr: t.impressions ? (t.linkClicks / t.impressions) * 100 : 0,
     cpc: t.linkClicks ? t.spend / t.linkClicks : 0,
     cpm: t.impressions ? (t.spend / t.impressions) * 1000 : 0,
+    cpConv: t.convs ? t.spend / t.convs : 0,
   };
 }
 
@@ -29,10 +30,10 @@ export async function getStats(days: number) {
 
   const [tot] = await query(
     `SELECT COALESCE(SUM(spend),0) spend, COALESCE(SUM(impressions),0) impressions, COALESCE(SUM(reach),0) reach,
-            COALESCE(SUM(link_clicks),0) link_clicks, COALESCE(SUM(lpv),0) lpv FROM ad_daily WHERE date >= ?${skip.sql}`,
+            COALESCE(SUM(link_clicks),0) link_clicks, COALESCE(SUM(lpv),0) lpv, COALESCE(SUM(convs),0) convs FROM ad_daily WHERE date >= ?${skip.sql}`,
     [from, ...skip.args],
   );
-  const totals = derive({ spend: n(tot.spend), impressions: n(tot.impressions), reach: n(tot.reach), linkClicks: n(tot.link_clicks), lpv: n(tot.lpv) });
+  const totals = derive({ spend: n(tot.spend), impressions: n(tot.impressions), reach: n(tot.reach), linkClicks: n(tot.link_clicks), lpv: n(tot.lpv), convs: n(tot.convs) });
 
   const dayRows = await query(
     `SELECT date, SUM(spend) spend, SUM(impressions) impressions, SUM(link_clicks) link_clicks
@@ -43,7 +44,7 @@ export async function getStats(days: number) {
 
   const adRows = await query(
     `SELECT d.ad_id, COALESCE(a.name, MAX(d.ad_name)) name, a.status, a.platform_status, a.review_status,
-            SUM(d.spend) spend, SUM(d.impressions) impressions, SUM(d.reach) reach, SUM(d.link_clicks) link_clicks, SUM(d.lpv) lpv
+            SUM(d.spend) spend, SUM(d.impressions) impressions, SUM(d.reach) reach, SUM(d.link_clicks) link_clicks, SUM(d.lpv) lpv, SUM(d.convs) convs
      FROM ad_daily d LEFT JOIN ads a ON a.ad_id = d.ad_id
      WHERE d.date >= ?${skipD.sql} GROUP BY d.ad_id ORDER BY spend DESC`,
     [from, ...skipD.args],
@@ -54,7 +55,7 @@ export async function getStats(days: number) {
     status: r.status as string | null,
     platformStatus: r.platform_status as string | null,
     reviewStatus: r.review_status as string | null,
-    ...derive({ spend: n(r.spend), impressions: n(r.impressions), reach: n(r.reach), linkClicks: n(r.link_clicks), lpv: n(r.lpv) }),
+    ...derive({ spend: n(r.spend), impressions: n(r.impressions), reach: n(r.reach), linkClicks: n(r.link_clicks), lpv: n(r.lpv), convs: n(r.convs) }),
   }));
 
   const platRows = await query(

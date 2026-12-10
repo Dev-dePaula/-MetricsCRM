@@ -1,4 +1,5 @@
 import { db, ensureSchema, run } from "./db";
+import { getBaseline } from "./baseline";
 import { evaluateAlerts } from "./alerts";
 import { luandaDate } from "./format";
 import { adInsightsDaily, listAds, platformBreakdown } from "./zernio";
@@ -12,11 +13,21 @@ export async function runSync() {
   const stmts: { sql: string; args: (string | number | null)[] }[] = [];
 
   try {
-    const [ads, days, platforms] = await Promise.all([
-      listAds(),
-      adInsightsDaily(from, today),
-      platformBreakdown(today, today),
-    ]);
+    const ads = await listAds();
+    const base = await getBaseline();
+    // So consulta campanhas que ainda tem anuncio contado (apos "Zerar", as antigas saem).
+    const campaigns = Array.from(new Set(ads.filter((a) => !base.archived.includes(a.adId)).map((a) => a.campaignId))).slice(0, 10);
+    const perCampaign = await Promise.all(
+      campaigns.map(async (c) => ({ days: await adInsightsDaily(c, from, today), plats: await platformBreakdown(c, today, today) })),
+    );
+    const days = perCampaign.flatMap((c) => c.days);
+    const platMap = new Map<string, { platform: string; spend: number; impressions: number; clicks: number; linkClicks: number }>();
+    for (const p of perCampaign.flatMap((c) => c.plats)) {
+      const cur = platMap.get(p.platform) ?? { platform: p.platform, spend: 0, impressions: 0, clicks: 0, linkClicks: 0 };
+      cur.spend += p.spend; cur.impressions += p.impressions; cur.clicks += p.clicks; cur.linkClicks += p.linkClicks;
+      platMap.set(p.platform, cur);
+    }
+    const platforms = Array.from(platMap.values());
 
     for (const a of ads) {
       stmts.push({
@@ -30,12 +41,12 @@ export async function runSync() {
     }
     for (const d of days) {
       stmts.push({
-        sql: `INSERT INTO ad_daily (date, ad_id, ad_name, spend, impressions, reach, clicks, link_clicks, lpv, synced_at)
-              VALUES (?,?,?,?,?,?,?,?,?,?)
+        sql: `INSERT INTO ad_daily (date, ad_id, ad_name, spend, impressions, reach, clicks, link_clicks, lpv, convs, synced_at)
+              VALUES (?,?,?,?,?,?,?,?,?,?,?)
               ON CONFLICT(date, ad_id) DO UPDATE SET ad_name=excluded.ad_name, spend=excluded.spend,
                 impressions=excluded.impressions, reach=excluded.reach, clicks=excluded.clicks,
-                link_clicks=excluded.link_clicks, lpv=excluded.lpv, synced_at=excluded.synced_at`,
-        args: [d.date, d.adId, d.adName, d.spend, d.impressions, d.reach, d.clicks, d.linkClicks, d.lpv, now],
+                link_clicks=excluded.link_clicks, lpv=excluded.lpv, convs=excluded.convs, synced_at=excluded.synced_at`,
+        args: [d.date, d.adId, d.adName, d.spend, d.impressions, d.reach, d.clicks, d.linkClicks, d.lpv, d.convs, now],
       });
     }
     for (const p of platforms) {
@@ -50,7 +61,7 @@ export async function runSync() {
     if (stmts.length) await db().batch(stmts, "write");
 
     const alerts = await evaluateAlerts(today);
-    const detail = `ads=${ads.length} dias=${days.length} plataformas=${platforms.length} alertas=${alerts.created} emails=${alerts.emailed}`;
+    const detail = `campanhas=${campaigns.length} ads=${ads.length} dias=${days.length} plataformas=${platforms.length} alertas=${alerts.created} emails=${alerts.emailed}`;
     await run("INSERT INTO sync_runs (ok, detail) VALUES (1, ?)", [detail]);
     return { ok: true, detail };
   } catch (e) {

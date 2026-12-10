@@ -11,6 +11,8 @@ export function Kpis({ t }: { t: Totals }) {
     ["CPC", money(t.cpc, 3)],
     ["CPM", money(t.cpm)],
     ["Visitas a pagina", int(t.lpv)],
+    ["Conversas no WhatsApp", int(t.convs)],
+    ["Custo por conversa", t.convs ? money(t.cpConv) : "-"],
   ];
   return (
     <div className="kpis">
@@ -62,7 +64,7 @@ export function AdsTable({ ads }: { ads: AdRow[] }) {
     <div className="card wrap">
       <table>
         <thead>
-          <tr><th>Anuncio</th><th>Status</th><th>Gasto</th><th>Impressoes</th><th>Cliques link</th><th>CTR</th><th>CPC</th><th>Visitas</th></tr>
+          <tr><th>Anuncio</th><th>Status</th><th>Gasto</th><th>Impressoes</th><th>Cliques link</th><th>CTR</th><th>CPC</th><th>Visitas</th><th>Conversas</th></tr>
         </thead>
         <tbody>
           {ads.map((a) => {
@@ -73,11 +75,11 @@ export function AdsTable({ ads }: { ads: AdRow[] }) {
                 <td>{a.name}</td>
                 <td><span className={`tag ${cls}`}>{label}</span></td>
                 <td>{money(a.spend)}</td><td>{int(a.impressions)}</td><td>{int(a.linkClicks)}</td>
-                <td>{pct(a.ctr)}</td><td>{money(a.cpc, 3)}</td><td>{int(a.lpv)}</td>
+                <td>{pct(a.ctr)}</td><td>{money(a.cpc, 3)}</td><td>{int(a.lpv)}</td><td>{int(a.convs)}</td>
               </tr>
             );
           })}
-          {ads.length === 0 && <tr><td colSpan={8} className="muted">Sem dados ainda.</td></tr>}
+          {ads.length === 0 && <tr><td colSpan={9} className="muted">Sem dados ainda.</td></tr>}
         </tbody>
       </table>
     </div>
