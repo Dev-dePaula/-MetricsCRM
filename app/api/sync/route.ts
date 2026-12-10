@@ -10,3 +10,8 @@ export async function POST(req: NextRequest) {
   await runSync();
   return NextResponse.redirect(new URL("/", req.url), 303);
 }
+
+// Abrir /api/sync direto no navegador (GET) so volta para o painel; a atualizacao e feita pelo botao (POST).
+export async function GET(req: NextRequest) {
+  return NextResponse.redirect(new URL("/", req.url), 303);
+}

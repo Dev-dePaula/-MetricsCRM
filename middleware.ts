@@ -10,7 +10,9 @@ export async function middleware(req: NextRequest) {
   const session = await verifySession(req.cookies.get(COOKIE)?.value);
   if (session) return NextResponse.next();
 
-  if (pathname.startsWith("/api/")) return NextResponse.json({ error: "nao autenticado" }, { status: 401 });
+  // Navegador (clique em botao ou link): manda para o login em vez de mostrar JSON cru.
+  const wantsHtml = (req.headers.get("accept") || "").includes("text/html");
+  if (pathname.startsWith("/api/") && !wantsHtml) return NextResponse.json({ error: "nao autenticado" }, { status: 401 });
   const url = req.nextUrl.clone();
   url.pathname = "/login";
   url.search = "";
