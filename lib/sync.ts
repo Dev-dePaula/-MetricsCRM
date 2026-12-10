@@ -49,6 +49,8 @@ export async function runSync() {
         args: [d.date, d.adId, d.adName, d.spend, d.impressions, d.reach, d.clicks, d.linkClicks, d.lpv, d.convs, now],
       });
     }
+    // O dia de hoje e recalculado por inteiro: tira linhas antigas (ex.: rede de parceiros ja removida).
+    stmts.push({ sql: "DELETE FROM platform_daily WHERE date = ?", args: [today] });
     for (const p of platforms) {
       stmts.push({
         sql: `INSERT INTO platform_daily (date, platform, spend, impressions, clicks, link_clicks, synced_at)
