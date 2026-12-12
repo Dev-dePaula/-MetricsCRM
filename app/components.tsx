@@ -1,5 +1,5 @@
 import { int, money, pct, PLATFORM_NAMES, reviewLabel } from "@/lib/format";
-import type { AdRow, Day, PlatRow, Totals } from "@/lib/stats";
+import type { AdRow, Day, PlatRow, Totals, WaDay } from "@/lib/stats";
 
 export function Kpis({ t }: { t: Totals }) {
   const items: [string, string][] = [
@@ -102,6 +102,45 @@ export function PlatformTable({ rows, since }: { rows: PlatRow[]; since: string 
         </tbody>
       </table>
       {since && <p className="muted">Historico por plataforma guardado desde {since} (o sistema comeca a registrar quando e ligado).</p>}
+    </div>
+  );
+}
+
+/** Conversas no WhatsApp por dia (linhas) e por anuncio (colunas), com custo por conversa. */
+export function WhatsAppTable({ days, ads }: { days: WaDay[]; ads: string[] }) {
+  const total = days.reduce((a, d) => ({ convs: a.convs + d.convs, spend: a.spend + d.spend }), { convs: 0, spend: 0 });
+  return (
+    <div className="card wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dia</th>
+            {ads.map((a) => <th key={a}>{a.replace("MarkSuite - ", "")}</th>)}
+            <th>Total</th><th>Gasto</th><th>Custo por conversa</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((d) => (
+            <tr key={d.date}>
+              <td>{d.date}</td>
+              {ads.map((a) => <td key={a}>{int(d.perAd[a] ?? 0)}</td>)}
+              <td><strong>{int(d.convs)}</strong></td>
+              <td>{money(d.spend)}</td>
+              <td>{d.convs ? money(d.spend / d.convs) : "-"}</td>
+            </tr>
+          ))}
+          {days.length > 0 && (
+            <tr>
+              <td><strong>Periodo</strong></td>
+              {ads.map((a) => <td key={a}>{int(days.reduce((s, d) => s + (d.perAd[a] ?? 0), 0))}</td>)}
+              <td><strong>{int(total.convs)}</strong></td>
+              <td>{money(total.spend)}</td>
+              <td>{total.convs ? money(total.spend / total.convs) : "-"}</td>
+            </tr>
+          )}
+          {days.length === 0 && <tr><td colSpan={ads.length + 4} className="muted">Sem dados ainda.</td></tr>}
+        </tbody>
+      </table>
     </div>
   );
 }

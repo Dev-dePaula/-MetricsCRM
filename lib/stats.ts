@@ -5,6 +5,7 @@ import { getBaseline, notArchived } from "./baseline";
 export type Totals = { spend: number; impressions: number; reach: number; linkClicks: number; lpv: number; convs: number; ctr: number; cpc: number; cpm: number; cpConv: number };
 export type Day = { date: string; spend: number; impressions: number; linkClicks: number };
 export type AdRow = Totals & { adId: string; name: string; status: string | null; platformStatus: string | null; reviewStatus: string | null };
+export type WaDay = { date: string; spend: number; convs: number; perAd: Record<string, number> };
 export type PlatRow = { platform: string; spend: number; impressions: number; linkClicks: number };
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -58,6 +59,25 @@ export async function getStats(days: number) {
     ...derive({ spend: n(r.spend), impressions: n(r.impressions), reach: n(r.reach), linkClicks: n(r.link_clicks), lpv: n(r.lpv), convs: n(r.convs) }),
   }));
 
+  // Conversas no WhatsApp por dia e por anuncio (so anuncios contados).
+  const waRows = await query(
+    `SELECT d.date, d.ad_id, COALESCE(a.name, d.ad_name) name, SUM(d.spend) spend, SUM(d.convs) convs
+     FROM ad_daily d LEFT JOIN ads a ON a.ad_id = d.ad_id
+     WHERE d.date >= ?${skipD.sql} GROUP BY d.date, d.ad_id ORDER BY d.date DESC`,
+    [from, ...skipD.args],
+  );
+  const waAdNames = Array.from(new Set(waRows.map((r) => String(r.name)))).sort();
+  const waMap = new Map<string, WaDay>();
+  for (const r of waRows) {
+    const d = String(r.date);
+    const cur = waMap.get(d) ?? { date: d, spend: 0, convs: 0, perAd: {} };
+    cur.spend += n(r.spend);
+    cur.convs += n(r.convs);
+    cur.perAd[String(r.name)] = (cur.perAd[String(r.name)] ?? 0) + n(r.convs);
+    waMap.set(d, cur);
+  }
+  const waDaily: WaDay[] = Array.from(waMap.values());
+
   const platRows = await query(
     `SELECT platform, SUM(spend) spend, SUM(impressions) impressions, SUM(link_clicks) link_clicks
      FROM platform_daily WHERE date >= ? GROUP BY platform ORDER BY impressions DESC`,
@@ -69,5 +89,5 @@ export async function getStats(days: number) {
   const alerts = await query("SELECT kind, message, at FROM alerts_log ORDER BY id DESC LIMIT 5");
   const [last] = await query("SELECT at, ok, detail FROM sync_runs ORDER BY id DESC LIMIT 1");
 
-  return { from, since: base.since, totals, daily, ads, platforms, platformsSince: (firstPlat?.d as string | null) ?? null, alerts, last: last ?? null };
+  return { from, since: base.since, waDaily, waAdNames, totals, daily, ads, platforms, platformsSince: (firstPlat?.d as string | null) ?? null, alerts, last: last ?? null };
 }

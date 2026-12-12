@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AdsTable, DailyChart, Kpis, PlatformTable } from "./components";
+import { AdsTable, DailyChart, Kpis, PlatformTable, WhatsAppTable } from "./components";
 import { getStats } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +63,8 @@ export default async function Dashboard({ searchParams }: { searchParams: { days
       <Kpis t={s.totals} />
       <h2>Por dia (barras: cliques no link, linha: gasto)</h2>
       <div className="card"><DailyChart days={s.daily} /></div>
+      <h2>Conversas no WhatsApp por dia e por anuncio</h2>
+      <WhatsAppTable days={s.waDaily} ads={s.waAdNames} />
       <h2>Comparar anuncios</h2>
       <AdsTable ads={s.ads} />
       <h2>Facebook, Instagram e rede de parceiros</h2>

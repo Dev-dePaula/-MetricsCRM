@@ -1,4 +1,4 @@
-import { AdsTable, DailyChart, Kpis, PlatformTable } from "../components";
+import { AdsTable, DailyChart, Kpis, PlatformTable, WhatsAppTable } from "../components";
 import { getStats } from "@/lib/stats";
 import { luandaDate } from "@/lib/format";
 
@@ -30,6 +30,8 @@ export default async function Report({ searchParams }: { searchParams: { days?: 
       )}
       <h2>Por dia</h2>
       <div className="card"><DailyChart days={s.daily} /></div>
+      <h2>Conversas no WhatsApp</h2>
+      <WhatsAppTable days={s.waDaily} ads={s.waAdNames} />
       <h2>Anuncios</h2>
       <AdsTable ads={s.ads} />
       <h2>Plataformas</h2>
